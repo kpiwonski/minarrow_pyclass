@@ -1,6 +1,6 @@
 use std::ffi::{c_char, c_int, c_void, CStr};
 
-use minarrow::ffi::arrow_c_ffi::{import_from_c_owned, ArrowArray, ArrowSchema};
+use minarrow::ffi::arrow_c_ffi::{ArrowArray, ArrowSchema};
 use pyo3::{exceptions::PyValueError, intern, types::PyCapsule, Bound, PyResult};
 
 #[repr(C)]
@@ -73,15 +73,13 @@ pub(crate) fn call_arrow_c_stream<'py>(ob: &'py Bound<PyAny>) -> PyResult<Bound<
 use pyo3::prelude::*;
 #[pymodule]
 mod rust_numpy_example {
-    // use numpy::PyReadonlyArray1;
     use crate::*;
+    use minarrow::{ffi::arrow_c_ffi::import_from_c, Array};
     use pyo3::{prelude::*, types::PyType};
 
-    // #[derive(Clone)]
     #[pyclass]
     struct StreamReader();
 
-    // #[pymethods]
     impl StreamReader {
         pub fn from_arrow_pycapsule(capsule: &Bound<PyCapsule>) -> PyResult<StreamReader> {
             let mut stream = import_stream_pycapsule(capsule)?;
@@ -89,14 +87,24 @@ mod rust_numpy_example {
 
             let ret_code = unsafe { stream.get_schema.unwrap()(&mut stream, &mut schema) }; //TODO handle ret_code
 
-            let child_schema =
-                unsafe { schema.children.add(0).as_ref().unwrap().as_ref().unwrap() };
-
             let mut array = ArrowArray::empty();
-            let ret_code = unsafe { stream.get_next.unwrap()(&mut stream, &mut array) };
-            let (arr, field) =
-                unsafe { import_from_c_owned(Box::new(array), Box::new(child_schema.clone())) };
-            println!("{:?}", *arr);
+            let _ret_code = unsafe { stream.get_next.unwrap()(&mut stream, &mut array) };
+
+            for i in 0..(array.n_children as usize) {
+                let child_schema =
+                    unsafe { schema.children.add(i).as_ref().unwrap().as_ref().unwrap() };
+                let array_ = unsafe { array.children.add(i).as_ref().unwrap().as_ref().unwrap() };
+                let name = unsafe { std::ffi::CStr::from_ptr(child_schema.name).to_str()? };
+                println!("{:?}", name);
+                let arr = unsafe { import_from_c(array_, child_schema) };
+                match arr.as_ref() {
+                    Array::BooleanArray(x) => println!("{:?}, {:?}", x, child_schema.name),
+                    Array::NumericArray(x) => println!("{:?}", x),
+                    Array::TextArray(x) => println!("{:?}", x),
+                    _ => panic!("###"),
+                };
+            }
+
             Ok(StreamReader())
         }
     }

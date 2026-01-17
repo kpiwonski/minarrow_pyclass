@@ -38,6 +38,7 @@
 # df = pa.Table.from_arrays(
 #     [age, salary, department, experience_level, employed],
 #     names=["age", "salary", "department", "experience_level", "employed"]
+#     # [experience_level], names=["experience_level"]
 # )
 
 
@@ -49,14 +50,14 @@ lvl = pl.Enum(["Junior", "Mid", "Senior"])
 
 # Create Polars DataFrame
 df = pl.DataFrame({
-  "age": [25, 30, 35, 28, 40],
-  "salary": [50000, 60000, 70000, 58000, 80000],
+  "age": [25, 30, 35, 28, 40, 1],
+  # "age": [25.23, 30.11, 35.33, 28.14, 40.28],
+  "salary": [50000, 60000, 70000, 58000, 80000, 1],
   # "department": pl.Categorical(["HR", "IT", "IT", "Finance", "HR"]),
-  "experience_level": pl.Series(
-  ["Junior", "Senior", "Mid", "Mid", "Senior"], dtype=lvl
-  ),
-  "employed": [True, True, False, False, True]
+  # "experience_level": pl.Series(["Junior", "Senior", "Mid", "Mid", "Senior", "Mid"], dtype=lvl),
+  "employed": [False,True, True, False, False, True]
 })
+# # print(df["experience_level"])
 import rust_numpy_example
 rust_numpy_example.process(df)
 # rust_numpy_example.process(df)
